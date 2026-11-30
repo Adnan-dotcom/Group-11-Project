@@ -133,7 +133,6 @@ Pipeline behavior can be changed with environment variables:
 | `GOOGLE_API_KEY` | unset | Google Gemini authentication |
 | `GOOGLE_MODEL` | `gemini-1.5-pro` | Gemini model name |
 | `PIPELINE_MAX_RETRIES` | `2` | Retries after generation failures |
-| `PIPELINE_MAX_TOKENS` | `1024` | Configures the pipeline token setting |
 | `GR_MAX_OUTPUT_CHARS` | `8000` | Maximum generated-code length |
 | `GR_MIN_OUTPUT_CHARS` | `50` | Minimum generated-code length |
 | `GR_MAX_RETURN_STATEMENTS` | `1` | Maximum JSX return statements |
