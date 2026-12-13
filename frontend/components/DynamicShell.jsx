@@ -326,13 +326,25 @@ export default function DynamicShell() {
       alertSentRef.current = false;
     });
 
-    socket.on("ui_fallback", ({ error }) => {
-      setFallbackMsg(error || "Server could not generate a new UI.");
+    socket.on("ui_fallback", ({ error, reason }) => {
+      const message = reason ? `${error}: ${reason}` : error || "Server could not generate a new UI.";
+      setFallbackMsg(message);
       alertSentRef.current = false;
     });
 
     return () => { socket.disconnect(); };
   }, []);
+
+  // Convert camelCase keys into structured field descriptors expected by backend/server.js
+  const formFields = Object.keys(formData).map((name) => ({
+    name,
+    label: name
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/^./, (c) => c.toUpperCase()),
+    type: /wages|interest|dividend|ira|pension|security|gain|income|deduction|credit|withheld|payment|owed|refund|totalTax|tentativeTax|otherTaxes|selfEmploymentTax|unreportedSSTax|additionalMedicare|netInvestmentTax/i.test(name)
+      ? "number"
+      : "text",
+  }));
 
   // ── Emit friction alert when frustrated ───────────────────────────────────
   useEffect(() => {
@@ -340,7 +352,7 @@ export default function DynamicShell() {
       alertSentRef.current = true;
       const payload = {
         score: loadScore,
-        formFields: Object.keys(formData),
+        formFields,
         currentState: formData,
       };
       socketRef.current.emit("friction_alert", payload);
@@ -411,6 +423,7 @@ export default function DynamicShell() {
                   <DynamicRenderer
                     code={morphedCode}
                     formData={formData}
+                    formFields={formFields}
                     onUpdate={handleMorphUpdate}
                     onReset={handleReset}
                   />

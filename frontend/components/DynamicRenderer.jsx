@@ -78,7 +78,7 @@ function FallbackPanel({ title, message, onReset }) {
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
-export default function DynamicRenderer({ code, formData, onUpdate, onReset }) {
+export default function DynamicRenderer({ code, formData, formFields = [], onUpdate, onReset }) {
   const [DynComp, setDynComp] = useState(null);
   const [transpileError, setTranspileError] = useState(null);
   const codeRef = useRef(null);
@@ -164,7 +164,14 @@ export default function DynamicRenderer({ code, formData, onUpdate, onReset }) {
           className="w-full"
         >
           <RenderErrorBoundary onReset={onReset}>
-            <DynComp formData={formData} onUpdate={onUpdate} onReset={onReset} />
+            <DynComp
+              formData={formData}
+              formFields={formFields}
+              currentState={formData}
+              onUpdate={onUpdate}
+              onSubmit={onUpdate}
+              onReset={onReset}
+            />
           </RenderErrorBoundary>
         </motion.div>
       ) : null}
