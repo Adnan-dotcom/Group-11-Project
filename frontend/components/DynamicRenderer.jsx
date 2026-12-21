@@ -103,27 +103,27 @@ export default function DynamicRenderer({ code, formData, formFields = [], onUpd
           .replace(/^\s*import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, "")
           .replace(/^\s*export\s+default\s+\w+;?\s*$/gm, "");
 
-        // Wrap the incoming JSX in a module-style IIFE that returns the component
-        const wrapped = `
+        // Transpile JSX → plain JS first (without top-level return)
+        const { code: transpiledBody } = window.Babel.transform(sanitizedCode, {
+          presets: ["react"],
+          filename: "dynamic.jsx",
+        });
+
+        // Wrap transpiled JS in a function body for new Function(...)
+        const wrappedBody = `
           const React = arguments[0];
           const { useState, useEffect, useRef, useCallback } = React;
           const motion = arguments[1];
-          ${sanitizedCode}
+          ${transpiledBody}
           return typeof HealedWizard !== 'undefined' ? HealedWizard
                : typeof GeneratedUI  !== 'undefined' ? GeneratedUI
                : typeof UI           !== 'undefined' ? UI
                : null;
         `;
 
-        // Transpile JSX → plain JS
-        const { code: transpiledCode } = window.Babel.transform(wrapped, {
-          presets: ["react"],
-          filename: "dynamic.jsx",
-        });
-
         // Execute in a sandboxed Function (no eval)
         // eslint-disable-next-line no-new-func
-        const factory = new Function(transpiledCode);
+        const factory = new Function(wrappedBody);
         const Component = factory(React, motion);
 
         if (typeof Component !== "function") {
