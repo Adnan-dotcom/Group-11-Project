@@ -18,12 +18,19 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 // Lazy-load Babel to avoid blocking the main bundle
-let babelLoaded = false;
+let babelInstance = null;
 async function ensureBabel() {
-  if (babelLoaded || typeof window === "undefined") return;
-  if (window.Babel) { babelLoaded = true; return; }
-  await import("@babel/standalone");
-  babelLoaded = true;
+  if (babelInstance) return babelInstance;
+  if (typeof window !== "undefined" && window.Babel?.transform) {
+    babelInstance = window.Babel;
+    return babelInstance;
+  }
+  const mod = await import("@babel/standalone");
+  babelInstance = mod?.transform ? mod : mod?.default || mod;
+  if (typeof window !== "undefined" && !window.Babel) {
+    window.Babel = babelInstance;
+  }
+  return babelInstance;
 }
 
 // ── Transition presets ────────────────────────────────────────────────────────
@@ -96,7 +103,10 @@ export default function DynamicRenderer({ code, formData, formFields = [], onUpd
 
     (async () => {
       try {
-        await ensureBabel();
+        const Babel = await ensureBabel();
+        if (!Babel || typeof Babel.transform !== "function") {
+          throw new Error("Babel transpiler failed to load in browser.");
+        }
 
         // Strip ES module import/export statements since code runs inside a function wrapper
         const sanitizedCode = code
@@ -104,7 +114,7 @@ export default function DynamicRenderer({ code, formData, formFields = [], onUpd
           .replace(/^\s*export\s+default\s+\w+;?\s*$/gm, "");
 
         // Transpile JSX → plain JS first (without top-level return)
-        const { code: transpiledBody } = window.Babel.transform(sanitizedCode, {
+        const { code: transpiledBody } = Babel.transform(sanitizedCode, {
           presets: ["react"],
           filename: "dynamic.jsx",
         });

@@ -369,7 +369,6 @@ export default function DynamicShell() {
     socket.on("ui_morph", ({ code }) => {
       setMorphedCode(code);
       setFallbackMsg(null);
-      alertSentRef.current = false;
     });
 
     socket.on("ui_fallback", ({ error, reason }) => {
@@ -399,7 +398,7 @@ export default function DynamicShell() {
 
   // ── Emit friction alert when frustrated ───────────────────────────────────
   useEffect(() => {
-    if (isFrustrated && !alertSentRef.current && socketRef.current?.connected) {
+    if (isFrustrated && !morphedCode && !alertSentRef.current && socketRef.current?.connected) {
       alertSentRef.current = true;
       const payload = {
         score: loadScore,
@@ -413,7 +412,7 @@ export default function DynamicShell() {
       ]);
     }
     if (!isFrustrated) alertSentRef.current = false;
-  }, [isFrustrated, loadScore, formData]);
+  }, [isFrustrated, morphedCode, loadScore, formData]);
 
   const handleFormChange = (e) => {
     const { name, value } = e.target;
