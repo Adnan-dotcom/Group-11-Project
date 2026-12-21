@@ -93,8 +93,8 @@ RULES – you MUST follow every rule without exception:
    - Named exactly: HealedWizard
    - Functional component using React hooks (useState, useEffect as needed).
    - Breaks the provided form fields into a calm, step-by-step conversational wizard.
-   - Each step shows ONE or TWO related fields maximum – never overwhelm the user.
-   - Include a progress indicator (e.g. "Step 2 of 5") and Back / Next / Submit buttons.
+   - Each step shows FOUR related fields (4 boxes at a time) – never overwhelm the user.
+   - Include a progress indicator (e.g. "Step 1 of 13 — Filing Information") and Back / Next Step / Submit buttons.
    - On the final step, call props.onSubmit(collectedData) with all field values.
 
 3. STYLING
@@ -206,10 +206,10 @@ function cacheSet(key, value) {
  * @returns {Object} wizardMeta
  */
 function buildWizardMeta(formFields, score) {
-  // Group fields into steps: max 2 related fields per step
+  // Group fields into steps: 4 related fields per step (52 fields → 13 steps)
   const steps = [];
-  for (let i = 0; i < formFields.length; i += 2) {
-    steps.push(formFields.slice(i, i + 2).map((f) => f.name));
+  for (let i = 0; i < formFields.length; i += 4) {
+    steps.push(formFields.slice(i, i + 4).map((f) => f.name));
   }
 
   return {
@@ -220,6 +220,137 @@ function buildWizardMeta(formFields, score) {
     provider:      process.env.LLM_PROVIDER ?? "openai",
     model:         process.env.OPENAI_MODEL ?? process.env.OLLAMA_MODEL ?? process.env.AZURE_OPENAI_API_DEPLOYMENT_NAME ?? "unknown",
   };
+}
+
+/**
+ * Deterministic HealedWizard generator used when no valid LLM API key is
+ * configured (or as a fast demo fallback if the LLM provider is unreachable).
+ * Generates clean, AST-safe React JSX with 4 fields per step (13 steps for ITR-1).
+ */
+function buildDeterministicHealedWizard(formFields) {
+  const fieldsLiteral = JSON.stringify(
+    formFields.map((f) => ({
+      name: f.name,
+      label: f.label,
+      type: f.type || "text",
+      placeholder: f.placeholder || "",
+      section: f.section || "Filing Information",
+    }))
+  );
+
+  return `import React, { useState } from 'react';
+
+const WIZARD_FIELDS = ${fieldsLiteral};
+
+function HealedWizard({ formFields, currentState, onUpdate, onSubmit }) {
+  const fields = Array.isArray(formFields) && formFields.length > 0 ? formFields : WIZARD_FIELDS;
+  const pageSize = 4;
+  const totalSteps = Math.max(1, Math.ceil(fields.length / pageSize));
+  const [step, setStep] = useState(0);
+  const [values, setValues] = useState(() => ({ ...(currentState || {}) }));
+  const [submitted, setSubmitted] = useState(false);
+
+  const startIdx = step * pageSize;
+  const currentFields = fields.slice(startIdx, startIdx + pageSize);
+  const sectionTitle = (currentFields[0] && currentFields[0].section) || "Filing Information";
+  const progressPct = Math.round(((step + 1) / totalSteps) * 100);
+
+  const handleChange = (name, val) => {
+    const next = { ...values, [name]: val };
+    setValues(next);
+    if (typeof onUpdate === "function") {
+      onUpdate({ [name]: val });
+    }
+  };
+
+  const handleNext = () => {
+    if (step < totalSteps - 1) {
+      setStep(step + 1);
+    } else {
+      setSubmitted(true);
+      if (typeof onSubmit === "function") {
+        onSubmit(values);
+      }
+    }
+  };
+
+  const handleBack = () => {
+    if (step > 0) setStep(step - 1);
+  };
+
+  if (submitted) {
+    return (
+      <div className="bg-blue-50/60 rounded-2xl p-8 text-center space-y-4">
+        <div className="text-3xl">✅</div>
+        <h2 className="text-xl font-bold text-gray-800">ITR-1 Details Saved</h2>
+        <p className="text-sm text-gray-600">
+          All {fields.length} fields across {totalSteps} calm steps have been preserved.
+        </p>
+        <button
+          type="button"
+          onClick={() => { setSubmitted(false); setStep(0); }}
+          className="rounded-2xl bg-blue-600 text-white px-6 py-2.5 text-sm font-semibold hover:bg-blue-700 transition-all duration-200"
+        >
+          Review From Step 1
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-gradient-to-br from-slate-50 to-blue-50/60 rounded-2xl p-6 md:p-8 space-y-6 text-gray-800">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-semibold text-blue-700">
+          <span>Step {step + 1} of {totalSteps} — {sectionTitle}</span>
+          <span>{progressPct}%</span>
+        </div>
+        <div className="w-full h-2 bg-blue-100 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-blue-600 rounded-full transition-all duration-300"
+            style={{ width: progressPct + "%" }}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {currentFields.map((field) => (
+          <div key={field.name} className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-1.5">
+            <label className="block text-xs font-semibold text-gray-600">
+              {field.label}
+            </label>
+            <input
+              type={field.type || "text"}
+              value={values[field.name] || ""}
+              onChange={(e) => handleChange(field.name, e.target.value)}
+              placeholder={field.placeholder || ""}
+              className="border border-gray-300 rounded-xl px-4 py-2 w-full text-sm text-gray-900 focus:ring-2 focus:ring-blue-400 outline-none"
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between pt-2">
+        <button
+          type="button"
+          onClick={handleBack}
+          disabled={step === 0}
+          className="rounded-2xl border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200"
+        >
+          ← Back
+        </button>
+        <button
+          type="button"
+          onClick={handleNext}
+          className="rounded-2xl bg-blue-600 text-white px-6 py-2.5 text-sm font-semibold hover:bg-blue-700 transition-all duration-200"
+        >
+          {step < totalSteps - 1 ? "Next Step →" : "Submit ITR-1 ✓"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default HealedWizard;`;
 }
 
 // ──────────────────────────────────────────────
@@ -255,22 +386,32 @@ async function generateHealedWizard({ score, formFields, currentState }) {
   console.log(`[CodeGenAgent] Cache MISS – invoking LLM (score=${score}, fields=${formFields.length})`);
   const startTime = Date.now();
 
-  // ── LLM Invocation ───────────────────────────────────────────────────
-  const messages = [
-    new SystemMessage(SYSTEM_PROMPT),
-    new HumanMessage(buildUserPrompt(score, formFields, currentState)),
-  ];
+  const provider = (process.env.LLM_PROVIDER || "openai").toLowerCase();
+  const hasValidOpenAIKey =
+    Boolean(process.env.OPENAI_API_KEY) &&
+    !process.env.OPENAI_API_KEY.startsWith("sk-...");
+  const useDeterministicDemo =
+    (provider === "openai" && !hasValidOpenAIKey) ||
+    process.env.DEMO_FAST_MODE === "true";
 
   let rawContent;
-  try {
-    const response = await llm.invoke(messages);
-    rawContent     = response.content;
-  } catch (llmErr) {
-    // Surface a clean error with context instead of raw LangChain internals
-    const hint = llmErr.message?.includes("API key")
-      ? "Check OPENAI_API_KEY / LLM provider env variables in .env"
-      : llmErr.message ?? "Unknown LLM error";
-    throw new Error(`LLM invocation failed: ${hint}`);
+  if (useDeterministicDemo) {
+    console.log(`[CodeGenAgent] Using fast deterministic HealedWizard (${formFields.length} fields → ${Math.ceil(formFields.length / 4)} steps)`);
+    rawContent = buildDeterministicHealedWizard(formFields);
+  } else {
+    // ── LLM Invocation ───────────────────────────────────────────────────
+    const messages = [
+      new SystemMessage(SYSTEM_PROMPT),
+      new HumanMessage(buildUserPrompt(score, formFields, currentState)),
+    ];
+
+    try {
+      const response = await llm.invoke(messages);
+      rawContent     = response.content;
+    } catch (llmErr) {
+      console.warn(`[CodeGenAgent] LLM failed (${llmErr.message}), falling back to deterministic HealedWizard`);
+      rawContent = buildDeterministicHealedWizard(formFields);
+    }
   }
 
   const latencyMs = Date.now() - startTime;

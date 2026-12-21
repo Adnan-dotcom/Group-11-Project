@@ -123,9 +123,9 @@ function TelemetryHUD({ score, isFrustrated, mode, socketStatus, onSimulate, onR
       <div className="flex flex-wrap gap-2 pt-1 border-t border-gray-800">
         <button
           onClick={onSimulate}
-          className="flex-1 min-w-[140px] py-2 px-3 rounded-lg bg-red-700 hover:bg-red-600 text-white text-xs font-bold tracking-wide transition active:scale-95"
+          className="flex-1 min-w-[160px] py-2 px-3 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold tracking-wide transition active:scale-95 shadow-lg shadow-purple-900/40"
         >
-          🔥 Simulate High Friction
+          ⚡ Simulate &amp; Heal UI
         </button>
         <button
           onClick={onReset}
@@ -138,31 +138,84 @@ function TelemetryHUD({ score, isFrustrated, mode, socketStatus, onSimulate, onR
   );
 }
 
-// ── Dense Tax / Financial Form ────────────────────────────────────────────────
+// ── Dense Indian ITR-1 (Sahaj) Tax Form (52 fields → 13 steps × 4 boxes) ─────
 const INITIAL_FORM = {
-  // Personal
-  taxYear: "", filingStatus: "", ssn: "", spouseSsn: "",
-  firstName: "", lastName: "", middleInitial: "",
-  spouseFirstName: "", spouseLastName: "",
-  address: "", apt: "", city: "", state: "", zip: "",
-  occupation: "", spouseOccupation: "",
-  // Income
-  wages: "", taxableInterest: "", taxExemptInterest: "",
-  qualifiedDividends: "", ordinaryDividends: "",
-  iraDistributions: "", taxableIra: "",
-  pensionAnnuities: "", taxablePension: "",
-  socialSecurity: "", taxableSocialSecurity: "",
-  capitalGainLoss: "", otherIncome: "",
-  // Deductions
-  adjustedGrossIncome: "", standardDeduction: "", qualifiedDeductible: "",
-  taxableIncome: "", tentativeTax: "",
-  childTaxCredit: "", earnedIncomeCredit: "", additionalChildTaxCredit: "",
-  americanOpportunityCredit: "", otherCredits: "",
-  // Tax
-  selfEmploymentTax: "", unreportedSSTax: "", additionalMedicare: "",
-  netInvestmentTax: "", otherTaxes: "", totalTax: "",
-  federalWithheld: "", estimatedTaxPayments: "", refundableCredits: "",
-  amountOwed: "", refund: "", routingNumber: "", accountNumber: "",
+  // Filing Information (16 fields → Steps 1–4)
+  assessmentYear: "", filingSection: "", pan: "", aadhaarNumber: "",
+  firstName: "", middleName: "", lastName: "", dateOfBirth: "",
+  mobileNumber: "", emailAddress: "", employerCategory: "", residentialStatus: "",
+  flatDoorBlock: "", roadStreetPost: "", cityDistrict: "", pinCode: "",
+  // Income — Part B (12 fields → Steps 5–7)
+  grossSalary: "", allowancesExempt: "", perquisitesValue: "", profitsInLieuOfSalary: "",
+  standardDeduction16: "", entertainmentAllowance: "", professionalTax: "",
+  housePropertyType: "", annualRentReceived: "", municipalTaxesPaid: "",
+  interestOnHomeLoan: "", otherSourcesIncome: "",
+  // Deductions — Chapter VI-A (12 fields → Steps 8–10)
+  section80C: "", section80CCC: "", section80CCD1: "", section80CCD1B: "",
+  section80CCD2: "", section80D: "", section80DD: "", section80DDB: "",
+  section80E: "", section80G: "", section80TTA: "", section80TTB: "",
+  // Tax Computation, Taxes Paid & Bank Details (12 fields → Steps 11–13)
+  totalTaxableIncome: "", taxOnTotalIncome: "", rebate87A: "", healthEducationCess: "",
+  reliefSection89: "", tdsOnSalary: "", tdsOtherThanSalary: "", advanceTaxPaid: "",
+  selfAssessmentTax: "", taxPayableOrRefund: "", ifscCode: "", bankAccountNumber: "",
+};
+
+const FIELD_META = {
+  assessmentYear:        { label: "Assessment Year",           section: "Filing Information", placeholder: "2025-26" },
+  filingSection:         { label: "Filing Section",            section: "Filing Information", placeholder: "139(1) On Time / 139(4) Belated" },
+  pan:                   { label: "PAN",                       section: "Filing Information", placeholder: "ABCDE1234F" },
+  aadhaarNumber:         { label: "Aadhaar Number",            section: "Filing Information", placeholder: "XXXX-XXXX-XXXX" },
+  firstName:             { label: "First Name",                section: "Filing Information" },
+  middleName:            { label: "Middle Name",               section: "Filing Information" },
+  lastName:              { label: "Last Name",                 section: "Filing Information" },
+  dateOfBirth:           { label: "Date of Birth",             section: "Filing Information", placeholder: "DD/MM/YYYY" },
+  mobileNumber:          { label: "Mobile Number",             section: "Filing Information", placeholder: "+91 98765 43210" },
+  emailAddress:          { label: "Email Address",             section: "Filing Information", placeholder: "name@example.in" },
+  employerCategory:      { label: "Employer Category",         section: "Filing Information", placeholder: "Private / Govt / PSU" },
+  residentialStatus:     { label: "Residential Status",        section: "Filing Information", placeholder: "Resident / RNOR" },
+  flatDoorBlock:         { label: "Flat / Door / Block No.",   section: "Filing Information" },
+  roadStreetPost:        { label: "Road / Street / Locality",  section: "Filing Information" },
+  cityDistrict:          { label: "Town / City / District",    section: "Filing Information" },
+  pinCode:               { label: "PIN Code",                  section: "Filing Information", placeholder: "560001" },
+
+  grossSalary:           { label: "1. Gross Salary u/s 17(1)", section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+  allowancesExempt:      { label: "2. Allowances Exempt u/s 10", section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+  perquisitesValue:      { label: "3. Value of Perquisites",   section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+  profitsInLieuOfSalary: { label: "4. Profits in Lieu of Salary", section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+  standardDeduction16:   { label: "5. Standard Deduction 16(ia)", section: "Income Details (Part B)", type: "number", placeholder: "75000" },
+  entertainmentAllowance:{ label: "6. Entertainment Allowance",  section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+  professionalTax:       { label: "7. Professional Tax 16(iii)", section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+  housePropertyType:     { label: "8. House Property Type",    section: "Income Details (Part B)", placeholder: "Self-Occupied / Let Out" },
+  annualRentReceived:    { label: "9. Annual Rent Received",   section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+  municipalTaxesPaid:    { label: "10. Municipal Taxes Paid",  section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+  interestOnHomeLoan:    { label: "11. Home Loan Interest 24(b)", section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+  otherSourcesIncome:    { label: "12. Income from Other Sources", section: "Income Details (Part B)", type: "number", placeholder: "0.00" },
+
+  section80C:            { label: "80C (PPF / LIC / ELSS)",    section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80CCC:          { label: "80CCC (Pension Funds)",     section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80CCD1:         { label: "80CCD(1) (NPS Employee)",   section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80CCD1B:        { label: "80CCD(1B) (NPS Extra 50k)", section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80CCD2:         { label: "80CCD(2) (NPS Employer)",   section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80D:            { label: "80D (Health Insurance)",    section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80DD:           { label: "80DD (Dependent Disability)", section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80DDB:          { label: "80DDB (Medical Treatment)", section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80E:            { label: "80E (Education Loan Int.)", section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80G:            { label: "80G (Donations)",           section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80TTA:          { label: "80TTA (Savings Interest)",  section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+  section80TTB:          { label: "80TTB (Senior Citizen Int.)", section: "Deductions (Chapter VI-A)", type: "number", placeholder: "0.00" },
+
+  totalTaxableIncome:    { label: "Total Taxable Income",      section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  taxOnTotalIncome:      { label: "Tax on Total Income",       section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  rebate87A:             { label: "Rebate u/s 87A",            section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  healthEducationCess:   { label: "Health & Edu Cess (4%)",    section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  reliefSection89:       { label: "Relief u/s 89",             section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  tdsOnSalary:           { label: "TDS on Salary (Form 16)",   section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  tdsOtherThanSalary:    { label: "TDS Other than Salary",     section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  advanceTaxPaid:        { label: "Advance Tax Paid",          section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  selfAssessmentTax:     { label: "Self-Assessment Tax Paid",  section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  taxPayableOrRefund:    { label: "Net Tax Payable / Refund",  section: "Taxes Paid & Bank Details", type: "number", placeholder: "0.00" },
+  ifscCode:              { label: "Bank IFSC Code",            section: "Taxes Paid & Bank Details", placeholder: "SBIN0001234" },
+  bankAccountNumber:     { label: "Bank Account Number",       section: "Taxes Paid & Bank Details", placeholder: "Account No. for Refund" },
 };
 
 function FieldGroup({ title, children }) {
@@ -199,95 +252,88 @@ function TaxForm({ formData, onChange }) {
       <div className="bg-blue-900 text-white rounded-xl p-4 flex items-center justify-between">
         <div>
           <div className="text-xs font-mono uppercase tracking-widest text-blue-300">
-            Form 1040 (Rev. 2024)
+            Form ITR-1 (SAHAJ) • AY 2025-26
           </div>
-          <div className="text-lg font-black">U.S. Individual Income Tax Return</div>
+          <div className="text-lg font-black">Indian Income Tax Return</div>
           <div className="text-blue-300 text-xs mt-0.5">
-            Department of the Treasury — Internal Revenue Service (99)
+            Income Tax Department — Government of India (Ministry of Finance)
           </div>
         </div>
         <div className="text-right">
-          <div className="text-xs text-blue-300">OMB No. 1545-0074</div>
-          <div className="text-xs text-blue-300 mt-1">For the year Jan. 1–Dec. 31, 2024</div>
+          <div className="text-xs text-blue-300">Rule 12 • Sec 139(1)</div>
+          <div className="text-xs text-blue-300 mt-1">For Resident Individuals (₹)</div>
         </div>
       </div>
 
       <FieldGroup title="Filing Information">
-        <FormField label="Tax Year" name="taxYear" value={formData.taxYear} onChange={onChange} placeholder="2024" />
-        <FormField label="Filing Status" name="filingStatus" value={formData.filingStatus} onChange={onChange} placeholder="Single / MFJ / MFS…" />
-        <FormField label="SSN (Primary)" name="ssn" value={formData.ssn} onChange={onChange} placeholder="XXX-XX-XXXX" />
-        <FormField label="Spouse SSN" name="spouseSsn" value={formData.spouseSsn} onChange={onChange} placeholder="XXX-XX-XXXX" />
+        <FormField label="Assessment Year" name="assessmentYear" value={formData.assessmentYear} onChange={onChange} placeholder="2025-26" />
+        <FormField label="Filing Section" name="filingSection" value={formData.filingSection} onChange={onChange} placeholder="139(1) On Time / 139(4)" />
+        <FormField label="PAN" name="pan" value={formData.pan} onChange={onChange} placeholder="ABCDE1234F" />
+        <FormField label="Aadhaar Number" name="aadhaarNumber" value={formData.aadhaarNumber} onChange={onChange} placeholder="XXXX-XXXX-XXXX" />
         <FormField label="First Name" name="firstName" value={formData.firstName} onChange={onChange} />
-        <FormField label="M.I." name="middleInitial" value={formData.middleInitial} onChange={onChange} />
+        <FormField label="Middle Name" name="middleName" value={formData.middleName} onChange={onChange} />
         <FormField label="Last Name" name="lastName" value={formData.lastName} onChange={onChange} />
-        <FormField label="Spouse First Name" name="spouseFirstName" value={formData.spouseFirstName} onChange={onChange} />
-        <FormField label="Spouse Last Name" name="spouseLastName" value={formData.spouseLastName} onChange={onChange} />
-        <FormField label="Occupation" name="occupation" value={formData.occupation} onChange={onChange} />
-        <FormField label="Spouse Occupation" name="spouseOccupation" value={formData.spouseOccupation} onChange={onChange} />
-        <FormField label="Address" name="address" value={formData.address} onChange={onChange} span={2} />
-        <FormField label="Apt / Suite" name="apt" value={formData.apt} onChange={onChange} />
-        <FormField label="City" name="city" value={formData.city} onChange={onChange} />
-        <FormField label="State" name="state" value={formData.state} onChange={onChange} />
-        <FormField label="ZIP Code" name="zip" value={formData.zip} onChange={onChange} />
+        <FormField label="Date of Birth" name="dateOfBirth" value={formData.dateOfBirth} onChange={onChange} placeholder="DD/MM/YYYY" />
+        <FormField label="Mobile Number" name="mobileNumber" value={formData.mobileNumber} onChange={onChange} placeholder="+91 98765 43210" />
+        <FormField label="Email Address" name="emailAddress" value={formData.emailAddress} onChange={onChange} placeholder="name@example.in" />
+        <FormField label="Employer Category" name="employerCategory" value={formData.employerCategory} onChange={onChange} placeholder="Private / Govt / PSU" />
+        <FormField label="Residential Status" name="residentialStatus" value={formData.residentialStatus} onChange={onChange} placeholder="Resident / RNOR" />
+        <FormField label="Flat / Door / Block No." name="flatDoorBlock" value={formData.flatDoorBlock} onChange={onChange} />
+        <FormField label="Road / Street / Locality" name="roadStreetPost" value={formData.roadStreetPost} onChange={onChange} />
+        <FormField label="Town / City / District" name="cityDistrict" value={formData.cityDistrict} onChange={onChange} />
+        <FormField label="PIN Code" name="pinCode" value={formData.pinCode} onChange={onChange} placeholder="560001" />
       </FieldGroup>
 
-      <FieldGroup title="Income — Lines 1–8 (Schedule 1)">
-        <FormField label="1. Wages, Salaries, Tips (W-2)" name="wages" value={formData.wages} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="2a. Tax-Exempt Interest" name="taxExemptInterest" value={formData.taxExemptInterest} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="2b. Taxable Interest" name="taxableInterest" value={formData.taxableInterest} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="3a. Qualified Dividends" name="qualifiedDividends" value={formData.qualifiedDividends} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="3b. Ordinary Dividends" name="ordinaryDividends" value={formData.ordinaryDividends} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="4a. IRA Distributions" name="iraDistributions" value={formData.iraDistributions} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="4b. Taxable Amount (IRA)" name="taxableIra" value={formData.taxableIra} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="5a. Pensions & Annuities" name="pensionAnnuities" value={formData.pensionAnnuities} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="5b. Taxable Amount" name="taxablePension" value={formData.taxablePension} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="6a. Social Security Benefits" name="socialSecurity" value={formData.socialSecurity} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="6b. Taxable Amount (SS)" name="taxableSocialSecurity" value={formData.taxableSocialSecurity} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="7. Capital Gain / (Loss)" name="capitalGainLoss" value={formData.capitalGainLoss} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="8. Other Income (Schedule 1)" name="otherIncome" value={formData.otherIncome} onChange={onChange} type="number" placeholder="0.00" />
+      <FieldGroup title="Part B — Gross Total Income (₹)">
+        <FormField label="1. Gross Salary u/s 17(1)" name="grossSalary" value={formData.grossSalary} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="2. Allowances Exempt u/s 10" name="allowancesExempt" value={formData.allowancesExempt} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="3. Value of Perquisites" name="perquisitesValue" value={formData.perquisitesValue} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="4. Profits in Lieu of Salary" name="profitsInLieuOfSalary" value={formData.profitsInLieuOfSalary} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="5. Standard Deduction 16(ia)" name="standardDeduction16" value={formData.standardDeduction16} onChange={onChange} type="number" placeholder="75000" />
+        <FormField label="6. Entertainment Allowance" name="entertainmentAllowance" value={formData.entertainmentAllowance} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="7. Professional Tax 16(iii)" name="professionalTax" value={formData.professionalTax} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="8. House Property Type" name="housePropertyType" value={formData.housePropertyType} onChange={onChange} placeholder="Self-Occupied / Let Out" />
+        <FormField label="9. Annual Rent Received" name="annualRentReceived" value={formData.annualRentReceived} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="10. Municipal Taxes Paid" name="municipalTaxesPaid" value={formData.municipalTaxesPaid} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="11. Home Loan Interest 24(b)" name="interestOnHomeLoan" value={formData.interestOnHomeLoan} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="12. Income from Other Sources" name="otherSourcesIncome" value={formData.otherSourcesIncome} onChange={onChange} type="number" placeholder="0.00" />
       </FieldGroup>
 
-      <FieldGroup title="Adjusted Gross Income & Deductions">
-        <FormField label="11. Adjusted Gross Income" name="adjustedGrossIncome" value={formData.adjustedGrossIncome} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="12. Standard Deduction" name="standardDeduction" value={formData.standardDeduction} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="13. QBI Deduction (Sch. D)" name="qualifiedDeductible" value={formData.qualifiedDeductible} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="15. Taxable Income" name="taxableIncome" value={formData.taxableIncome} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="16. Tentative Tax" name="tentativeTax" value={formData.tentativeTax} onChange={onChange} type="number" placeholder="0.00" />
+      <FieldGroup title="Part C — Deductions (Chapter VI-A)">
+        <FormField label="80C (PPF / LIC / ELSS)" name="section80C" value={formData.section80C} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80CCC (Pension Funds)" name="section80CCC" value={formData.section80CCC} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80CCD(1) (NPS Employee)" name="section80CCD1" value={formData.section80CCD1} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80CCD(1B) (NPS Extra 50k)" name="section80CCD1B" value={formData.section80CCD1B} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80CCD(2) (NPS Employer)" name="section80CCD2" value={formData.section80CCD2} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80D (Health Insurance)" name="section80D" value={formData.section80D} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80DD (Dependent Disability)" name="section80DD" value={formData.section80DD} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80DDB (Medical Treatment)" name="section80DDB" value={formData.section80DDB} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80E (Education Loan Int.)" name="section80E" value={formData.section80E} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80G (Donations)" name="section80G" value={formData.section80G} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80TTA (Savings Interest)" name="section80TTA" value={formData.section80TTA} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="80TTB (Senior Citizen Int.)" name="section80TTB" value={formData.section80TTB} onChange={onChange} type="number" placeholder="0.00" />
       </FieldGroup>
 
-      <FieldGroup title="Credits">
-        <FormField label="19. Child Tax Credit" name="childTaxCredit" value={formData.childTaxCredit} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="27. Earned Income Credit" name="earnedIncomeCredit" value={formData.earnedIncomeCredit} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="28. Additional Child Credit" name="additionalChildTaxCredit" value={formData.additionalChildTaxCredit} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="29. Amer. Opportunity Cr." name="americanOpportunityCredit" value={formData.americanOpportunityCredit} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="31. Other Credits" name="otherCredits" value={formData.otherCredits} onChange={onChange} type="number" placeholder="0.00" />
+      <FieldGroup title="Part D & E — Tax Computation, Taxes Paid & Bank">
+        <FormField label="Total Taxable Income" name="totalTaxableIncome" value={formData.totalTaxableIncome} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="Tax on Total Income" name="taxOnTotalIncome" value={formData.taxOnTotalIncome} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="Rebate u/s 87A" name="rebate87A" value={formData.rebate87A} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="Health & Edu Cess (4%)" name="healthEducationCess" value={formData.healthEducationCess} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="Relief u/s 89" name="reliefSection89" value={formData.reliefSection89} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="TDS on Salary (Form 16)" name="tdsOnSalary" value={formData.tdsOnSalary} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="TDS Other than Salary" name="tdsOtherThanSalary" value={formData.tdsOtherThanSalary} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="Advance Tax Paid" name="advanceTaxPaid" value={formData.advanceTaxPaid} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="Self-Assessment Tax Paid" name="selfAssessmentTax" value={formData.selfAssessmentTax} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="Net Tax Payable / Refund" name="taxPayableOrRefund" value={formData.taxPayableOrRefund} onChange={onChange} type="number" placeholder="0.00" />
+        <FormField label="Bank IFSC Code" name="ifscCode" value={formData.ifscCode} onChange={onChange} placeholder="SBIN0001234" />
+        <FormField label="Bank Account Number" name="bankAccountNumber" value={formData.bankAccountNumber} onChange={onChange} placeholder="Account No. for Refund" />
       </FieldGroup>
 
-      <FieldGroup title="Other Taxes">
-        <FormField label="17. Self-Employment Tax" name="selfEmploymentTax" value={formData.selfEmploymentTax} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="Unreported SS/Med. Tax" name="unreportedSSTax" value={formData.unreportedSSTax} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="Additional Medicare Tax" name="additionalMedicare" value={formData.additionalMedicare} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="Net Investment Income Tax" name="netInvestmentTax" value={formData.netInvestmentTax} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="Other Taxes (Sch. 2)" name="otherTaxes" value={formData.otherTaxes} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="24. Total Tax" name="totalTax" value={formData.totalTax} onChange={onChange} type="number" placeholder="0.00" />
-      </FieldGroup>
-
-      <FieldGroup title="Payments & Refund">
-        <FormField label="25. Federal Tax Withheld" name="federalWithheld" value={formData.federalWithheld} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="26. Estimated Tax Pmts" name="estimatedTaxPayments" value={formData.estimatedTaxPayments} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="Refundable Credits" name="refundableCredits" value={formData.refundableCredits} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="37. Amount You Owe" name="amountOwed" value={formData.amountOwed} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="35a. Refund" name="refund" value={formData.refund} onChange={onChange} type="number" placeholder="0.00" />
-        <FormField label="Routing Number" name="routingNumber" value={formData.routingNumber} onChange={onChange} />
-        <FormField label="Account Number" name="accountNumber" value={formData.accountNumber} onChange={onChange} span={2} />
-      </FieldGroup>
-
-      {/* Sign / disclaimer bar */}
+      {/* Sign / Verification bar */}
       <div className="bg-yellow-50 border border-yellow-300 rounded-lg p-3 text-xs text-yellow-900">
-        <strong>Under penalties of perjury</strong>, I declare that I have examined this return and
-        accompanying schedules and statements, and to the best of my knowledge and belief, they are
-        true, correct, and complete. Declaration of preparer (other than taxpayer) is based on all
-        information of which preparer has any knowledge. <strong>§ 6064.</strong>
+        <strong>Verification (Sec 140):</strong> I solemnly declare that to the best of my knowledge
+        and belief, the information given in the return is correct and complete and is in accordance
+        with the provisions of the <strong>Income-tax Act, 1961</strong>.
       </div>
     </div>
   );
@@ -335,16 +381,21 @@ export default function DynamicShell() {
     return () => { socket.disconnect(); };
   }, []);
 
-  // Convert camelCase keys into structured field descriptors expected by backend/server.js
-  const formFields = Object.keys(formData).map((name) => ({
-    name,
-    label: name
-      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-      .replace(/^./, (c) => c.toUpperCase()),
-    type: /wages|interest|dividend|ira|pension|security|gain|income|deduction|credit|withheld|payment|owed|refund|totalTax|tentativeTax|otherTaxes|selfEmploymentTax|unreportedSSTax|additionalMedicare|netInvestmentTax/i.test(name)
-      ? "number"
-      : "text",
-  }));
+  // Convert keys into structured field descriptors expected by backend/server.js
+  const formFields = Object.keys(formData).map((name) => {
+    const meta = FIELD_META[name] || {};
+    return {
+      name,
+      label:
+        meta.label ||
+        name
+          .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+          .replace(/^./, (c) => c.toUpperCase()),
+      type: meta.type || "text",
+      section: meta.section || "Filing Information",
+      placeholder: meta.placeholder || "",
+    };
+  });
 
   // ── Emit friction alert when frustrated ───────────────────────────────────
   useEffect(() => {
@@ -508,7 +559,7 @@ export default function DynamicShell() {
                   Click the same spot 3× quickly to trigger a rage-click spike.
                 </li>
                 <li>
-                  Or press <kbd className="bg-gray-700 px-1.5 py-0.5 rounded text-gray-300 font-mono">🔥 Simulate</kbd> for instant demo.
+                  Or press <kbd className="bg-purple-700 px-1.5 py-0.5 rounded text-white font-mono">⚡ Simulate &amp; Heal UI</kbd> for instant demo.
                 </li>
                 <li>
                   When score exceeds <strong className="text-amber-400">70</strong>, AuraGen emits{" "}

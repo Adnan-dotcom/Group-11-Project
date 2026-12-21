@@ -132,6 +132,8 @@ export function useCognitiveLoad(threshold = FRUSTRATION_THRESHOLD) {
     velocityScore.current   = 95;
     hesitationScore.current = 90;
     rageScore.current       = 95;
+    setLoadScore(93);
+    setIsFrustrated(true);
   }, []);
 
   return { loadScore, isFrustrated, resetLoad, simulateHighFriction };
